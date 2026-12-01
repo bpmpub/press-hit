@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPM Press Hit Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@700&family=Source+Serif+4:ital,wght@1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111;background:#f4f3f0}
+header{padding:18px 24px;border-bottom:1px solid #ddd;background:#fff}
+header h1{margin:0;font-size:20px;letter-spacing:.2px}
+header p{margin:2px 0 0;color:#555;font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(320px,460px) 1fr;gap:24px;padding:24px;max-width:1200px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;margin-bottom:16px}
+.panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:#555}
+label{display:block;font-size:12px;font-weight:600;margin:10px 0 4px;color:#333}
+input[type=text],input[type=url],textarea,select{width:100%;padding:8px 10px;border:1px solid #bbb;border-radius:6px;font:inherit;background:#fff}
+textarea{resize:vertical;min-height:64px}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.row .fixed{flex:none}
+button,.btn{font:inherit;font-weight:600;border:1px solid #111;background:#111;color:#fff;border-radius:6px;padding:8px 14px;cursor:pointer;display:inline-block}
+button.ghost,.btn.ghost{background:#fff;color:#111}
+button:disabled{opacity:.5;cursor:default}
+.status{font-size:13px;margin-top:8px;color:#555;min-height:18px}
+.status.err{color:#a11}
+.hint{font-size:12px;color:#666;margin-top:4px}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.sw button{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips button{background:#fff;border:1px solid #bbb;padding:4px;width:64px;height:44px;display:flex;align-items:center;justify-content:center}
+.chips button.on{border:2px solid #111}
+.chips img{max-width:100%;max-height:100%;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 50%/10px 10px}
+input[type=range]{width:100%}
+.preview{position:sticky;top:16px;align-self:start}
+canvas{width:100%;max-width:540px;height:auto;display:block;border:1px solid #ccc;background:#fff;margin:0 auto}
+.dl{text-align:center;margin-top:12px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;font-weight:400}
+.chk input{width:auto}
+footer{max-width:1200px;margin:0 auto;padding:0 24px 32px;color:#666;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>BPM Press Hit Maker</h1>
+  <p>Paste an article or video link, check the details, download a 1080x1350 Instagram graphic.</p>
+</header>
+<div class="wrap">
+  <div>
+    <div class="panel">
+      <h2>1. Link</h2>
+      <div class="row">
+        <input id="url" type="url" placeholder="https://..." autocomplete="off">
+        <button id="go" class="fixed">Fetch</button>
+      </div>
+      <div id="status" class="status"></div>
+      <details id="helper" style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;font-size:13px">If a site blocks the lookup</summary>
+        <div class="hint" style="margin-top:8px"><b>Grab from the page (most reliable).</b> Drag this button to your bookmarks bar once: <a id="bm" class="btn ghost" style="padding:4px 10px;font-size:12px;text-decoration:none" href="#">Send to Press Hit Maker</a>. Then open any article, click the bookmark, and this page opens with everything filled in.</div>
+        <div class="hint" style="margin-top:10px"><b>Or paste the page source.</b> On the article, press Ctrl+U (Cmd+Option+U on Mac), select all, copy, and paste here:</div>
+        <textarea id="src" rows="3" placeholder="Paste page source here"></textarea>
+        <button id="useSrc" class="ghost" style="margin-top:6px">Use pasted source</button>
+      </details>
+      <div class="hint">Works for most article pages and YouTube links. If a site blocks the lookup, fill the fields in by hand below. Instagram links can't be read, so use the article link instead.</div>
+    </div>
+
+    <div class="panel">
+      <h2>2. Text</h2>
+      <label for="headline">Headline</label>
+      <textarea id="headline" rows="3"></textarea>
+      <div class="row" style="align-items:flex-end"><label for="deck" style="margin-bottom:0">Deck (one short line)</label><button id="deckBtn" class="ghost fixed" style="padding:4px 10px;font-size:12px">Write deck</button></div>
+      <textarea id="deck" rows="2"></textarea>
+      <div id="deckMsg" class="status err" style="min-height:0"></div><div class="hint">Written from the article, so give it a read and edit anything that is off.</div>
+      <label for="byline">Byline</label>
+      <input id="byline" type="text" placeholder="By Name · Nov. 1, 2026">
+      <div class="row">
+        <div><label for="outlet">Outlet name</label><input id="outlet" type="text"></div>
+        <div><label for="tag">Tag</label><input id="tag" type="text" value="Feature"></div>
+      </div>
+      <label for="credit">Photo credit (optional)</label>
+      <input id="credit" type="text">
+      <label for="hsize">Headline size <span id="hsizeVal">auto</span></label>
+      <input id="hsize" type="range" min="0" max="84" value="0">
+      <div class="hint">Slide to 0 for automatic sizing.</div>
+    </div>
+
+    <div class="panel">
+      <h2>3. Photo</h2>
+      <div class="row">
+        <label class="btn ghost" style="text-align:center;margin:0">Upload photo<input id="photoFile" type="file" accept="image/*" hidden></label>
+        <select id="mode" class="fixed" style="width:auto"><option value="fill">Crop to fill</option><option value="whole">Show whole image</option></select>
+      </div>
+      <div class="hint">You can also paste an image from your clipboard anywhere on this page.</div>
+      <div id="cropCtl">
+        <label>Focus left/right</label><input id="fx" type="range" min="0" max="100" value="50">
+        <label>Focus up/down</label><input id="fy" type="range" min="0" max="100" value="40">
+        <label>Zoom</label><input id="zoom" type="range" min="100" max="250" value="100">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>4. Logo and color</h2>
+      <div class="row">
+        <label class="btn ghost" style="text-align:center;margin:0">Upload logo<input id="logoFile" type="file" accept="image/*" hidden></label>
+        <button id="noLogo" class="ghost fixed">Use name instead</button>
+      </div>
+      <div id="logoChips" class="chips"></div>
+      <div class="hint">Site icons are small. A wordmark logo looks best, so upload one if the options look blurry.</div>
+      <label for="logoH">Logo height</label>
+      <input id="logoH" type="range" min="30" max="100" value="60">
+      <div class="chk"><input id="logoBlock" type="checkbox"><label for="logoBlock" style="margin:0;font-weight:400">Put the logo on a black block (for white logos)</label></div>
+      <label>Frame color</label>
+      <div class="sw" id="sw"></div>
+      <div class="row" style="margin-top:8px">
+        <input id="frame" type="color" value="#d71920" style="height:36px;padding:2px">
+        <button id="matchLogo" class="ghost">Match logo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview">
+    <canvas id="cv" width="1080" height="1350"></canvas>
+    <div class="dl"><button id="dl">Download PNG</button></div>
+  </div>
+</div>
+<footer>
+  Everything runs in your browser. Page lookups go through free public relay services (Jina Reader, allorigins, codetabs, and weserv.nl for images) and the deck is written by the free Pollinations text service, which also receives the headline and the start of the article, so the link you paste is sent to them. Nothing else leaves your computer.
+</footer>
+
+<script>
+const W=1080,H=1350,INK='#111';
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const S={photo:null,logo:null,logoName:true,seed:7};
+const PRESETS=['#d71920','#c8281f','#e8590c','#f2b705','#2f9e44','#1f9d9a','#1b4f9c','#6741d9','#111111'];
+const FN='"Archivo Narrow","Liberation Sans Narrow","Arial Narrow",Arial,sans-serif';
+const FS='"Source Serif 4","Liberation Serif",Georgia,serif';
+
+/* ---------- networking ---------- */
+function timed(url,opts,ms=20000){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+  return fetch(url,Object.assign({redirect:'follow',signal:c.signal},opts)).finally(()=>clearTimeout(t));
+}
+async function okText(url,opts){const r=await timed(url,opts);if(!r.ok)throw new Error('http '+r.status);return r.text()}
+/* Page HTML: Jina Reader (HTML mode), then Jina markdown mode, then generic relays. */
+const esc=x=>String(x||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+async function jinaMd(url){
+  const t=await okText('https://r.jina.ai/'+url);
+  const title=(/^Title:\s*(.+)$/m.exec(t)||[])[1]||'';
+  const pub=(/^Published Time:\s*(.+)$/m.exec(t)||[])[1]||'';
+  const body=t.split('Markdown Content:')[1]||'';
+  const img=(/!\[[^\]]*\]\((https?:[^)\s]+)\)/.exec(body)||[])[1]||'';
+  const paras=body.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').split(/\n{2,}/).map(p=>p.replace(/[#*_>]/g,'').trim()).filter(p=>p.length>70);
+  if(!title&&!paras.length)throw new Error('empty');
+  return `<html><head><title>${esc(title)}</title><meta property="og:title" content="${esc(title)}"><meta property="article:published_time" content="${esc(pub)}"><meta property="og:image" content="${esc(img)}"></head><body>${paras.slice(0,12).map(p=>'<p>'+esc(p)+'</p>').join('')}</body></html>`;
+}
+async function getHtml(url){
+  const tries=[
+    ()=>okText('https://r.jina.ai/'+url,{headers:{'X-Return-Format':'html'}}),
+    ()=>jinaMd(url),
+    ()=>okText('https://api.allorigins.win/raw?url='+encodeURIComponent(url)),
+    async()=>JSON.parse(await okText('https://api.allorigins.win/get?url='+encodeURIComponent(url))).contents,
+    ()=>okText('https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(url)),
+    ()=>okText('https://thingproxy.freeboard.io/fetch/'+url)
+  ];
+  for(const t of tries){try{const h=await t();if(h&&/<meta|<title/i.test(h))return h}catch(e){}}
+  throw new Error('page unreachable');
+}
+/* Images: direct (works when the site allows it), then the weserv.nl image relay. */
+async function getBlob(url,png){
+  const tries=[
+    async()=>{const r=await timed(url);if(!r.ok)throw 0;return r.blob()},
+    async()=>{const r=await timed('https://images.weserv.nl/?url='+encodeURIComponent(url.replace(/^https?:\/\//,''))+(png?'&output=png':''));if(!r.ok)throw 0;return r.blob()}
+  ];
+  for(const t of tries){try{const b=await t();if(b&&b.size>50&&/^image\//.test(b.type||'image/'))return b}catch(e){}}
+  throw new Error('image unreachable');
+}
+function blobToImg(blob,url){
+  if(/\.svg(\?|$)/i.test(url||'')&&blob.type!=='image/svg+xml')blob=new Blob([blob],{type:'image/svg+xml'});
+  return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(blob)});
+}
+async function loadImg(url,png){
+  try{return await blobToImg(await getBlob(url,png),url)}catch(e){return null}
+}
+
+/* ---------- parsing ---------- */
+const MONTHS=['Jan.','Feb.','March','April','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+function fmtDate(s){
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');
+  if(m)return MONTHS[+m[2]-1]+' '+(+m[3])+', '+m[1];
+  const d=new Date(s);return isNaN(d)?'':MONTHS[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear();
+}
+function meta(doc,...names){
+  for(const n of names){
+    const e=doc.querySelector(`meta[property="${n}"],meta[name="${n}"]`);
+    const v=e&&e.getAttribute('content');if(v&&v.trim())return v.trim();
+  }return '';
+}
+function ldNodes(doc){
+  const out=[];
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach(s=>{
+    try{const walk=x=>{if(Array.isArray(x))x.forEach(walk);else if(x&&typeof x==='object'){out.push(x);if(x['@graph'])walk(x['@graph'])}};walk(JSON.parse(s.textContent))}catch(e){}
+  });return out;
+}
+function nameOf(a){
+  if(!a)return '';
+  if(Array.isArray(a))return a.map(nameOf).filter(Boolean).slice(0,2).join(' and ');
+  if(typeof a==='string')return a;
+  return a.name||'';
+}
+function abs(u,base){try{return new URL(u,base).href}catch(e){return ''}}
+function cleanTitle(t,site,host){
+  const m=/^(.*\S)\s+[|\u2013\u2014\u2022-]\s+([^|\u2013\u2014\u2022-]{2,40})$/.exec(t);
+  if(!m)return t;
+  const norm=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const tail=norm(m[2]),s=norm(site||''),h=norm(host||'');
+  if(tail&&((s&&(s.includes(tail)||tail.includes(s)))||(h&&h.includes(tail))))return m[1];
+  return t;
+}
+function firstSentence(t){
+  t=(t||'').replace(/\s+/g,' ').trim();
+  const m=/^(.{20,}?[.!?])\s/.exec(t);
+  let s=m?m[1]:t;
+  if(s.length>130)s=s.slice(0,127).replace(/\s+\S*$/,'')+'...';
+  return s;
+}
+function parsePage(html,pageUrl){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const host=new URL(pageUrl).hostname.replace(/^www\./,'');
+  const nodes=ldNodes(doc);
+  const art=nodes.find(n=>/Article|NewsArticle|BlogPosting|Review|Report/i.test([].concat(n['@type']||[]).join(',')))||{};
+  const site=meta(doc,'og:site_name','application-name')||nameOf(nodes.find(n=>/Organization|NewsMediaOrganization|WebSite/i.test([].concat(n['@type']||[]).join(',')))||{})||host;
+  let title=meta(doc,'og:title','twitter:title')||nameOf({name:art.headline})||(doc.title||'');
+  title=cleanTitle(title.trim(),site,host);
+  let author=nameOf(art.author);
+  if(!author){author=meta(doc,'author','article:author','parsely-author','twitter:creator');if(/^https?:|^@/.test(author))author=''}
+  if(!author){const r=doc.querySelector('[rel=author],.author-name,.byline__name');author=r?r.textContent.trim():''}
+  const date=fmtDate(meta(doc,'article:published_time','datePublished','date','pubdate')||art.datePublished||(doc.querySelector('time[datetime]')||{getAttribute:()=>''}).getAttribute('datetime'));
+  const desc=meta(doc,'og:description','description','twitter:description');
+  const photos=[meta(doc,'og:image','twitter:image'),[].concat(art.image||[]).map(i=>typeof i==='string'?i:i&&i.url)[0]].filter(Boolean).map(u=>abs(u,pageUrl));
+  const logos=[];
+  const pubLogo=art.publisher&&art.publisher.logo;
+  if(pubLogo)logos.push(abs(typeof pubLogo==='string'?pubLogo:pubLogo.url,pageUrl));
+  const ml=meta(doc,'og:logo');if(ml)logos.push(abs(ml,pageUrl));
+  const icons=[...doc.querySelectorAll('link[rel*="icon"]')].map(l=>({h:l.getAttribute('href'),s:parseInt((l.getAttribute('sizes')||'0').split('x')[0])||0,a:/apple/.test(l.getAttribute('rel'))}));
+  icons.sort((a,b)=>(b.a-a.a)||(b.s-a.s));
+  icons.forEach(i=>i.h&&logos.push(abs(i.h,pageUrl)));
+  logos.push(new URL('/favicon.ico',pageUrl).href,'https://www.google.com/s2/favicons?sz=128&domain='+host);
+  const body=[...doc.querySelectorAll('article p, main p, .article-body p, p')].map(p=>p.textContent.replace(/\s+/g,' ').trim()).filter(t=>t.length>70&&!/cookie|subscribe|newsletter|all rights reserved/i.test(t)).join(' ').slice(0,1500);
+  return{title,author,date,desc,site,body,photos:[...new Set(photos)],logos:[...new Set(logos.filter(Boolean))]};
+}
+function ytId(u){
+  try{const x=new URL(u);
+    if(/youtu\.be$/.test(x.hostname))return x.pathname.slice(1);
+    if(/youtube\.com$/.test(x.hostname)){if(x.searchParams.get('v'))return x.searchParams.get('v');const m=/\/(shorts|embed|live)\/([\w-]{6,})/.exec(x.pathname);if(m)return m[2]}
+  }catch(e){}return '';
+}
+
+/* ---------- color helpers ---------- */
+function dominant(img){
+  const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');
+  x.drawImage(img,0,0,48,48);
+  let d;try{d=x.getImageData(0,0,48,48).data}catch(e){return null}
+  const bins=Array.from({length:12},()=>({w:0,r:0,g:0,b:0}));
+  for(let i=0;i<d.length;i+=4){
+    const a=d[i+3]/255;if(a<.5)continue;
+    const r=d[i],g=d[i+1],b=d[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    const sat=mx?(mx-mn)/mx:0;if(sat<.35||mx<60)continue;
+    let h;const dd=mx-mn;
+    if(mx===r)h=((g-b)/dd+6)%6;else if(mx===g)h=(b-r)/dd+2;else h=(r-g)/dd+4;
+    const k=Math.floor(h*2)%12,w=sat*a;
+    const B=bins[k];B.w+=w;B.r+=r*w;B.g+=g*w;B.b+=b*w;
+  }
+  const best=bins.sort((a,b)=>b.w-a.w)[0];
+  if(!best||best.w<3)return null;
+  const hex=v=>Math.round(v/best.w).toString(16).padStart(2,'0');
+  return '#'+hex(best.r)+hex(best.g)+hex(best.b);
+}
+function isLight(img){
+  const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');
+  x.drawImage(img,0,0,48,48);
+  let d;try{d=x.getImageData(0,0,48,48).data}catch(e){return false}
+  let n=0,l=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;n++;l+=(d[i]+d[i+1]+d[i+2])/3}
+  return n>20&&l/n>215;
+}
+
+/* ---------- drawing ---------- */
+function rng(seed){let s=seed>>>0;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296}
+function wobbleRect(x,y,w,h,amp,seed,lw){
+  const r=rng(seed),f1=.012+r()*.01,f2=.03+r()*.02,p1=r()*6.28,p2=r()*6.28,p3=r()*6.28;
+  const edges=[[x,y,1,0,0,-1],[x+w,y,0,1,1,0],[x+w,y+h,-1,0,0,1],[x,y+h,0,-1,-1,0]];
+  const lens=[w,h,w,h];let t=0;ctx.beginPath();let first=true;
+  edges.forEach((e,i)=>{
+    for(let d=0;d<=lens[i];d+=8){
+      const off=amp*(Math.sin(t*f1+p1)*.6+Math.sin(t*f2+p2)*.4+Math.sin(t*.09+p3)*.15);
+      const px=e[0]+e[2]*d+e[4]*off,py=e[1]+e[3]*d+e[5]*off;
+      if(first){ctx.moveTo(px,py);first=false}else ctx.lineTo(px,py);t+=8;
+    }
+  });
+  ctx.closePath();ctx.lineWidth=lw;ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle=INK;ctx.stroke();
+}
+function wrap(text,maxW){
+  const words=text.split(/\s+/).filter(Boolean),lines=[];let cur='';
+  for(const w of words){const t=cur?cur+' '+w:w;if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}
+  if(cur)lines.push(cur);return lines;
+}
+const X0=88,X1=W-88,CW=X1-X0,TOP=78,BOTTOM=H-74;
+function layout(size,v){
+  ctx.font=`700 ${size}px ${FN}`;
+  const hl=wrap(v.headline.toUpperCase(),CW);
+  const hy=TOP+112+3+26,hEnd=hy+hl.length*size*.98;
+  ctx.font=`italic 400 29px ${FS}`;
+  const dl=v.deck?wrap(v.deck,CW):[];
+  const dTop=hEnd+18,dEnd=dl.length?dTop+dl.length*36:hEnd;
+  const bTop=dEnd+14,bEnd=v.byline?bTop+24:dEnd;
+  const pTop=bEnd+20,avail=BOTTOM-pTop-(v.credit?30:0);
+  return{hl,hy,dl,dTop,bTop,pTop,avail,size};
+}
+function autoSize(v){
+  const need=S.photo&&v.mode==='whole'?Math.min(CW*S.photo.naturalHeight/S.photo.naturalWidth,760):520;
+  for(let s=84;s>=48;s-=2){
+    const L=layout(s,v);
+    if(L.hl.length<=5&&L.avail>=need)return s;
+  }return 48;
+}
+function draw(){
+  const v={
+    headline:$('headline').value.trim(),deck:$('deck').value.trim(),byline:$('byline').value.trim(),
+    credit:$('credit').value.trim(),tag:$('tag').value.trim(),outlet:$('outlet').value.trim(),
+    mode:$('mode').value,frame:$('frame').value
+  };
+  const manual=+$('hsize').value;
+  $('hsizeVal').textContent=manual?manual+'px':'auto';
+  const size=manual||autoSize(v),L=layout(size,v);
+  ctx.fillStyle=v.frame;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#fff';ctx.fillRect(34,34,W-68,H-68);
+  wobbleRect(48,48,W-96,H-96,3.5,S.seed,7);
+  wobbleRect(62,62,W-124,H-124,2.5,S.seed+11,2.5);
+  // header
+  const hc=TOP+56;
+  if(S.logo&&!S.logoName){
+    const lh=+$('logoH').value,lw=Math.min(S.logo.naturalWidth*lh/S.logo.naturalHeight,460);
+    const h2=lw*S.logo.naturalHeight/S.logo.naturalWidth;
+    if($('logoBlock').checked){ctx.fillStyle=INK;ctx.fillRect(X0,hc-h2/2-12,lw+44,h2+24);ctx.drawImage(S.logo,X0+22,hc-h2/2,lw,h2)}
+    else ctx.drawImage(S.logo,X0,hc-h2/2,lw,h2);
+  }else if(v.outlet){
+    ctx.font=`700 46px ${FN}`;ctx.fillStyle=INK;ctx.textBaseline='middle';ctx.fillText(v.outlet.toUpperCase(),X0,hc);
+  }
+  if(v.tag){
+    ctx.font=`700 24px ${FN}`;try{ctx.letterSpacing='2px'}catch(e){}
+    const t=v.tag.toUpperCase(),tw=ctx.measureText(t).width+28;
+    ctx.fillStyle=INK;ctx.fillRect(X1-tw,TOP+35,tw,42);
+    ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(t,X1-tw+14,TOP+35+22);
+    try{ctx.letterSpacing='0px'}catch(e){}
+  }
+  ctx.fillStyle=INK;ctx.fillRect(X0,TOP+112,CW,3);
+  // headline
+  ctx.textBaseline='alphabetic';ctx.fillStyle=INK;ctx.font=`700 ${size}px ${FN}`;
+  L.hl.forEach((l,i)=>ctx.fillText(l,X0,L.hy+size*.86+i*size*.98));
+  ctx.font=`italic 400 29px ${FS}`;
+  L.dl.forEach((l,i)=>ctx.fillText(l,X0,L.dTop+27+i*36));
+  if(v.byline){
+    ctx.font=`700 23px ${FN}`;try{ctx.letterSpacing='2px'}catch(e){}
+    ctx.fillText(v.byline.toUpperCase(),X0,L.bTop+19);
+    try{ctx.letterSpacing='0px'}catch(e){}
+  }
+  // photo
+  let ph=L.avail;
+  if(S.photo&&v.mode==='whole')ph=Math.min(ph,Math.round(CW*S.photo.naturalHeight/S.photo.naturalWidth));
+  ph=Math.max(ph,200);
+  ctx.save();ctx.beginPath();ctx.rect(X0,L.pTop,CW,ph);ctx.clip();
+  if(S.photo){
+    const iw=S.photo.naturalWidth,ih=S.photo.naturalHeight;
+    const z=+$('zoom').value/100,fx=+$('fx').value/100,fy=+$('fy').value/100;
+    const sc=v.mode==='whole'?CW/iw:Math.max(CW/iw,ph/ih)*z;
+    const dw=iw*sc,dh=ih*sc;
+    ctx.drawImage(S.photo,X0+(CW-dw)*fx,L.pTop+(ph-dh)*fy,dw,dh);
+  }else{
+    ctx.fillStyle='#e6e4df';ctx.fillRect(X0,L.pTop,CW,ph);
+    ctx.fillStyle='#777';ctx.font=`700 34px ${FN}`;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('PHOTO GOES HERE',W/2,L.pTop+ph/2);ctx.textAlign='left';
+  }
+  ctx.restore();
+  ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.strokeRect(X0+1.5,L.pTop+1.5,CW-3,ph-3);
+  if(v.credit){
+    ctx.font=`italic 400 19px ${FS}`;ctx.fillStyle=INK;ctx.textAlign='right';ctx.textBaseline='alphabetic';
+    ctx.fillText(v.credit,X1,L.pTop+ph+25);ctx.textAlign='left';
+  }
+  $('cropCtl').style.display=v.mode==='fill'?'block':'none';
+}
+let raf=0;const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+
+
+/* ---------- deck writer (free Pollinations text endpoint) ---------- */
+async function writeDeck(headline,body,outlet){
+  const src=(body&&body.length>150)?'Article text: '+body:'There is no article text available, so only use what the headline says and do not invent details.';
+  const prompt='You write the one-line subtitle under a headline on a music press graphic. Write ONE line, under 100 characters, plain and specific, in your own words. Do not copy any sentence from the text, do not use quotation marks, em dashes, colons or exclamation points, and do not use words like "dives", "unveils" or "journey". End with a period. Output only the line. Headline: '+headline+' (from '+outlet+'). '+src;
+  const r=await timed('https://text.pollinations.ai/'+encodeURIComponent(prompt),{},30000);
+  if(!r.ok)throw new Error('http '+r.status);
+  let t=(await r.text()).trim().split('\n')[0].replace(/^["'\u201c\u2018]+|["'\u201d\u2019]+$/g,'').replace(/\s*[\u2014\u2013]\s*/g,', ');
+  if(!t||t.length>160||/limit|error/i.test(t))throw new Error('bad reply');
+  return t;
+}
+async function fillDeck(){
+  const h=$('headline').value.trim();if(!h)return;
+  $('deckBtn').disabled=true;const old=$('deckBtn').textContent;$('deckBtn').textContent='Writing...';
+  try{$('deck').value=await writeDeck(h,S.body||'',$('outlet').value||'');redraw();$('deckMsg').textContent=''}
+  catch(e){$('deckMsg').textContent='Could not write the deck right now (the free writer allows about one request every 45 seconds). Wait a moment and try again, or type it yourself.'}
+  $('deckBtn').disabled=false;$('deckBtn').textContent=old;
+}
+
+/* ---------- UI wiring ---------- */
+function status(msg,err){const s=$('status');s.textContent=msg;s.className='status'+(err?' err':'')}
+function setFrame(c){if(c){$('frame').value=c;redraw()}}
+function setLogo(img,auto=true){
+  S.logo=img;S.logoName=!img;
+  if(img&&auto){$('logoBlock').checked=isLight(img);const c=dominant(img);if(c)setFrame(c)}
+  redraw();
+}
+let chipList=[];
+function renderChips(){
+  const box=$('logoChips');box.innerHTML='';
+  chipList.forEach(c=>{
+    const b=document.createElement('button');b.className=S.logo===c.img?'on':'';
+    const i=document.createElement('img');i.src=c.img.src;b.appendChild(i);
+    b.onclick=()=>{setLogo(c.img);renderChips()};box.appendChild(b);
+  });
+}
+function guessFromUrl(url){
+  const x=new URL(url);
+  const seg=x.pathname.split('/').filter(Boolean).pop()||'';
+  let h=decodeURIComponent(seg).replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[-_]+/g,' ').replace(/\b[a-f0-9]{8,}\b|\b\d{5,}\b/g,'').replace(/\s+/g,' ').trim();
+  if(h.length<12)h='';
+  h=h.charAt(0).toUpperCase()+h.slice(1);
+  const host=x.hostname.replace(/^www\./,'').split('.')[0];
+  return{title:h,site:host.charAt(0).toUpperCase()+host.slice(1),host:x.hostname.replace(/^www\./,'')};
+}
+async function applyHtml(html,url,mode){
+  const p=parsePage(html,url);
+  $('headline').value=p.title;
+  $('deck').value='';$('deckMsg').textContent='';S.body=p.body||p.desc;
+  $('byline').value=[p.author?'By '+p.author:'',p.date].filter(Boolean).join(' \u00b7 ');
+  $('outlet').value=p.site;$('credit').value='';$('mode').value=mode||'fill';
+  status('Getting the photo and logo...');const deckP=fillDeck();
+  S.photo=null;for(const u of p.photos){const i=await loadImg(u,false);if(i){S.photo=i;break}}
+  chipList=[];S.logo=null;S.logoName=true;
+  const got=await Promise.all(p.logos.slice(0,6).map(async u=>({u,img:await loadImg(u,true)})));
+  chipList=got.filter(g=>g.img&&g.img.naturalWidth>=16);
+  if(chipList.length)setLogo(chipList[0].img);
+  renderChips();await deckP;
+  const miss=[!S.photo&&'photo',!chipList.length&&'logo',!p.author&&'author',!p.date&&'date'].filter(Boolean);
+  status('Done. '+(miss.length?'Could not find: '+miss.join(', ')+'. Fill in by hand. ':'')+'Check the deck and add a photo credit if the article gives one.',false);
+  redraw();
+}
+async function fetchLink(){
+  const raw=$('url').value.trim();if(!raw)return;
+  let url;try{url=new URL(raw).href}catch(e){status('That does not look like a link.',1);return}
+  if(/instagram\.com/.test(url)){status('Instagram posts cannot be read from here. Paste the article link instead, or fill the fields in by hand.',1);return}
+  $('go').disabled=true;status('Looking up the page...');
+  try{
+    const id=ytId(url);
+    if(id){
+      let j;
+      try{j=JSON.parse(await okText('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(url)))}
+      catch(e){try{const p=parsePage(await getHtml(url),url);j={title:p.title.replace(/\s*-\s*YouTube$/,''),author_name:p.author||''}}catch(e2){j={title:'',author_name:''}}}
+      $('headline').value=j.title||'';$('deck').value='';$('deckMsg').textContent='';S.body='';$('byline').value=j.author_name||'';
+      $('outlet').value=j.author_name||'';$('credit').value='';$('mode').value='whole';
+      status('Getting the thumbnail...');
+      let img=await loadImg(`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`);
+      if(!img||img.naturalWidth<400)img=await loadImg(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`);
+      S.photo=img;chipList=[];S.logo=null;S.logoName=true;renderChips();
+      if(j.title)await fillDeck();
+      status(j.title?'Done. Videos have no logo to grab, so upload one or keep the outlet name. Check the deck and edit anything that looks off.':'The video details could not be read, but the thumbnail is in. Type the title and upload a logo.',!j.title);
+      redraw();
+    }else{
+      let html=null;
+      try{html=await getHtml(url)}catch(e){}
+      if(html){await applyHtml(html,url)}
+      else{
+        const g=guessFromUrl(url);
+        $('headline').value=g.title;$('deck').value='';$('deckMsg').textContent='';S.body='';$('byline').value='';
+        $('outlet').value=g.site;$('credit').value='';$('mode').value='fill';
+        S.photo=null;chipList=[];S.logo=null;S.logoName=true;renderChips();
+        const fav=await loadImg('https://www.google.com/s2/favicons?sz=128&domain='+g.host,true);
+        if(fav){chipList=[{img:fav}];setLogo(fav);renderChips()}
+        redraw();
+        if(g.title)await fillDeck();
+        status('That site blocked the lookup, so I filled in what the link itself gives. For a full pull of the photo, author and date, use the bookmark button in the box that just opened under the link, or upload a photo and fix the fields by hand.',1);
+        $('helper').open=true;
+      }
+    }
+  }catch(e){status('Something went wrong ('+(e&&e.message||'unknown')+'). Try again or fill the fields in by hand.',1)}
+  $('go').disabled=false;
+}
+function fileToImg(f){return blobToImg(f,f.name)}
+$('go').onclick=fetchLink;
+$('useSrc').onclick=async()=>{const h=$('src').value;if(h.length<200){status('Paste the page source first.',1);return}
+  let u=$('url').value.trim();try{u=new URL(u).href}catch(e){u=(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)/i.exec(h)||/property=["']og:url["'][^>]+content=["']([^"']+)/i.exec(h)||[])[1]||'https://example.com/'}
+  $('useSrc').disabled=true;try{await applyHtml(h,u)}catch(e){status('Could not read that source.',1)}$('useSrc').disabled=false};
+/* bookmarklet: runs on the article page and posts its HTML to this page */
+(function(){
+  const me=location.href.split('#')[0];
+  const code="(function(){var w=window.open('"+me+"','bphmaker');var d=function(e){if(e.data==='bph-ready'){window.removeEventListener('message',d);w.postMessage({type:'bph',url:location.href,html:document.documentElement.outerHTML},'*')}};window.addEventListener('message',d);})();";
+  $('bm').href='javascript:'+encodeURIComponent(code);
+  $('bm').onclick=e=>{e.preventDefault();status('Drag that button up to your bookmarks bar instead of clicking it.',0)};
+})();
+window.addEventListener('message',async e=>{
+  const d=e.data;if(!d||d.type!=='bph'||typeof d.html!=='string')return;
+  $('url').value=d.url;$('go').disabled=true;status('Got the page from your browser. Reading it...');
+  try{await applyHtml(d.html,d.url,ytId(d.url)?'whole':'fill')}catch(x){status('Could not read that page.',1)}
+  $('go').disabled=false;
+});
+if(window.opener){try{window.opener.postMessage('bph-ready','*')}catch(e){}}$('deckBtn').onclick=fillDeck;
+$('url').addEventListener('keydown',e=>{if(e.key==='Enter')fetchLink()});
+['headline','deck','byline','credit','tag','outlet','mode','fx','fy','zoom','hsize','logoH','logoBlock','frame'].forEach(id=>$(id).addEventListener('input',redraw));
+$('photoFile').onchange=async e=>{const f=e.target.files[0];if(f){S.photo=await fileToImg(f);redraw()}};
+$('logoFile').onchange=async e=>{const f=e.target.files[0];if(f){const i=await fileToImg(f);chipList.unshift({img:i});setLogo(i);renderChips()}};
+$('noLogo').onclick=()=>{S.logoName=true;redraw();renderChips()};
+$('matchLogo').onclick=()=>{const c=(S.logo&&dominant(S.logo))||(S.photo&&dominant(S.photo));if(c)setFrame(c)};
+window.addEventListener('paste',async e=>{
+  const it=[...(e.clipboardData||{items:[]}).items].find(i=>i.type.startsWith('image/'));
+  if(it){S.photo=await fileToImg(it.getAsFile());redraw()}
+});
+$('dl').onclick=()=>{
+  cv.toBlob(b=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);
+    const slug=($('outlet').value||'press-hit').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    a.download='bpm-'+slug+'.png';document.body.appendChild(a);a.click();a.remove();
+  },'image/png');
+};
+PRESETS.forEach(c=>{const b=document.createElement('button');b.style.background=c;b.title=c;b.onclick=()=>setFrame(c);$('sw').appendChild(b)});
+$('headline').value='Your headline goes here and wraps over a few lines';
+$('deck').value='One short line that sums it up.';
+$('byline').value='By Name \u00b7 Nov. 1, 2026';
+$('outlet').value='Outlet Name';
+draw();
+if(document.fonts){
+  Promise.race([Promise.all([document.fonts.load(`700 40px "Archivo Narrow"`),document.fonts.load(`italic 29px "Source Serif 4"`)]),new Promise(r=>setTimeout(r,2500))]).then(draw);
+}
+</script>
+</body>
+</html>
